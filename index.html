@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>AI Token Cost Estimator</title>
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #14141f;
+    --surface2: #1e1e2e;
+    --border: #2a2a3d;
+    --accent: #7c6aff;
+    --accent-glow: rgba(124, 106, 255, 0.25);
+    --accent-light: #a594ff;
+    --text: #e8e6f0;
+    --text-dim: #8884a0;
+    --green: #34d399;
+    --amber: #fbbf24;
+    --rose: #f472b6;
+    --radius: 16px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100dvh;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .container {
+    max-width: 420px;
+    margin: 0 auto;
+    padding: 24px 20px 40px;
+  }
+
+  /* Header */
+  .header {
+    text-align: center;
+    margin-bottom: 32px;
+  }
+
+  .logo {
+    width: 48px; height: 48px;
+    margin: 0 auto 16px;
+    background: linear-gradient(135deg, var(--accent), #c084fc);
+    border-radius: 14px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 24px;
+    box-shadow: 0 4px 24px var(--accent-glow);
+  }
+
+  .header h1 {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+    margin-bottom: 6px;
+  }
+
+  .header p {
+    font-size: 14px;
+    color: var(--text-dim);
+    line-height: 1.5;
+  }
+
+  /* Cards */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+
+  .card-label {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text-dim);
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .card-label .step {
+    background: var(--accent);
+    color: #fff;
+    width: 20px; height: 20px;
+    border-radius: 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 700;
+  }
+
+  /* Stepper input */
+  .stepper {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .stepper-btn {
+    width: 48px; height: 48px;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--text);
+    font-size: 22px;
+    font-weight: 300;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+
+  .stepper-btn:active {
+    background: var(--accent);
+    border-color: var(--accent);
+    transform: scale(0.95);
+  }
+
+  .stepper-value {
+    flex: 1;
+    text-align: center;
+  }
+
+  .stepper-value .number {
+    font-size: 32px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+  }
+
+  .stepper-value .unit {
+    font-size: 12px;
+    color: var(--text-dim);
+    margin-top: 2px;
+  }
+
+  /* Slider */
+  .slider-group { margin-top: 0; }
+
+  .slider-labels {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+
+  .slider-labels span {
+    font-size: 12px;
+    color: var(--text-dim);
+    transition: color 0.2s;
+  }
+
+  .slider-labels span.active {
+    color: var(--accent-light);
+    font-weight: 600;
+  }
+
+  input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 6px;
+    border-radius: 3px;
+    background: var(--surface2);
+    outline: none;
+    cursor: pointer;
+  }
+
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 2px 12px var(--accent-glow);
+    cursor: grab;
+  }
+
+  input[type="range"]::-moz-range-thumb {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 2px 12px var(--accent-glow);
+    border: none;
+    cursor: grab;
+  }
+
+  .slider-current {
+    text-align: center;
+    margin-top: 10px;
+    font-size: 13px;
+    color: var(--text-dim);
+  }
+
+  .slider-current strong {
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  /* Task selector */
+  .task-options {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .task-option {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 16px;
+    border-radius: 12px;
+    border: 1.5px solid var(--border);
+    background: var(--surface2);
+    cursor: pointer;
+    transition: all 0.2s;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+
+  .task-option:active { transform: scale(0.98); }
+
+  .task-option.selected {
+    border-color: var(--accent);
+    background: rgba(124, 106, 255, 0.08);
+    box-shadow: 0 0 0 1px var(--accent), 0 4px 16px var(--accent-glow);
+  }
+
+  .task-icon {
+    width: 40px; height: 40px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+
+  .task-option:nth-child(1) .task-icon { background: rgba(52, 211, 153, 0.15); }
+  .task-option:nth-child(2) .task-icon { background: rgba(251, 191, 36, 0.15); }
+  .task-option:nth-child(3) .task-icon { background: rgba(244, 114, 182, 0.15); }
+
+  .task-info h3 {
+    font-size: 15px;
+    font-weight: 600;
+    margin-bottom: 2px;
+  }
+
+  .task-info p {
+    font-size: 12px;
+    color: var(--text-dim);
+    line-height: 1.4;
+  }
+
+  .task-radio {
+    margin-left: auto;
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    border: 2px solid var(--border);
+    flex-shrink: 0;
+    position: relative;
+    transition: all 0.2s;
+  }
+
+  .task-option.selected .task-radio {
+    border-color: var(--accent);
+  }
+
+  .task-option.selected .task-radio::after {
+    content: '';
+    position: absolute;
+    top: 4px; left: 4px;
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+
+  /* Results */
+  .results {
+    background: linear-gradient(135deg, rgba(124, 106, 255, 0.08), rgba(192, 132, 252, 0.05));
+    border: 1px solid rgba(124, 106, 255, 0.2);
+    border-radius: var(--radius);
+    padding: 24px 20px;
+    margin-top: 8px;
+    text-align: center;
+  }
+
+  .results-label {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text-dim);
+    margin-bottom: 16px;
+  }
+
+  .cost-display {
+    margin-bottom: 20px;
+  }
+
+  .cost-range {
+    font-size: 14px;
+    color: var(--text-dim);
+    margin-bottom: 4px;
+  }
+
+  .cost-main {
+    font-size: 40px;
+    font-weight: 800;
+    letter-spacing: -1px;
+    font-variant-numeric: tabular-nums;
+    background: linear-gradient(135deg, var(--accent-light), #c084fc);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    line-height: 1.1;
+    margin-bottom: 4px;
+  }
+
+  .cost-sub {
+    font-size: 13px;
+    color: var(--text-dim);
+  }
+
+  /* Breakdown */
+  .breakdown {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 16px;
+  }
+
+  .breakdown-item {
+    background: rgba(255,255,255,0.03);
+    border-radius: 10px;
+    padding: 12px;
+    text-align: center;
+  }
+
+  .breakdown-item .val {
+    font-size: 16px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    margin-bottom: 2px;
+  }
+
+  .breakdown-item .lbl {
+    font-size: 11px;
+    color: var(--text-dim);
+  }
+
+  /* Tier badges */
+  .tier-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 16px;
+    justify-content: center;
+  }
+
+  .tier-badge {
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 11px;
+    font-weight: 600;
+    text-align: center;
+    line-height: 1.3;
+    flex: 1;
+    max-width: 120px;
+  }
+
+  .tier-badge .tier-price {
+    font-size: 14px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    display: block;
+    margin-top: 2px;
+  }
+
+  .tier-low {
+    background: rgba(52, 211, 153, 0.1);
+    color: var(--green);
+    border: 1px solid rgba(52, 211, 153, 0.2);
+  }
+
+  .tier-mid {
+    background: rgba(251, 191, 36, 0.1);
+    color: var(--amber);
+    border: 1px solid rgba(251, 191, 36, 0.2);
+  }
+
+  .tier-high {
+    background: rgba(244, 114, 182, 0.1);
+    color: var(--rose);
+    border: 1px solid rgba(244, 114, 182, 0.2);
+  }
+
+  /* Divider */
+  .divider {
+    height: 1px;
+    background: var(--border);
+    margin: 16px 0;
+  }
+
+  /* Footer */
+  .footer {
+    text-align: center;
+    margin-top: 24px;
+    font-size: 11px;
+    color: var(--text-dim);
+    line-height: 1.6;
+  }
+
+  .footer a {
+    color: var(--accent-light);
+    text-decoration: none;
+  }
+
+  /* Animations */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .card, .results { animation: fadeUp 0.4s ease-out both; }
+  .card:nth-child(2) { animation-delay: 0.05s; }
+  .card:nth-child(3) { animation-delay: 0.1s; }
+  .results { animation-delay: 0.15s; }
+
+  /* Haptic-style active states */
+  @media (hover: none) {
+    .stepper-btn:active, .task-option:active {
+      transition-duration: 0.05s;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <!-- Header -->
+  <div class="header">
+    <div class="logo">⚡</div>
+    <h1>AI Token Estimator</h1>
+    <p>Estimate your document processing costs across AI model tiers</p>
+  </div>
+
+  <!-- Step 1: Number of Documents -->
+  <div class="card">
+    <div class="card-label"><span class="step">1</span> Number of Documents</div>
+    <div class="stepper">
+      <button class="stepper-btn" onclick="adjustDocs(-1)" aria-label="Decrease">−</button>
+      <div class="stepper-value">
+        <div class="number" id="docCount">10</div>
+        <div class="unit">documents</div>
+      </div>
+      <button class="stepper-btn" onclick="adjustDocs(1)" aria-label="Increase">+</button>
+    </div>
+  </div>
+
+  <!-- Step 2: Average Length -->
+  <div class="card">
+    <div class="card-label"><span class="step">2</span> Average Document Length</div>
+    <div class="slider-group">
+      <div class="slider-labels">
+        <span id="lbl-short">1 page</span>
+        <span id="lbl-mid"></span>
+        <span id="lbl-long">50+ pages</span>
+      </div>
+      <input type="range" id="pageSlider" min="1" max="60" value="5" oninput="updatePages()">
+      <div class="slider-current">≈ <strong id="pageDisplay">5</strong> pages per document</div>
+    </div>
+  </div>
+
+  <!-- Step 3: Task Type -->
+  <div class="card">
+    <div class="card-label"><span class="step">3</span> Processing Task</div>
+    <div class="task-options">
+      <div class="task-option selected" onclick="selectTask('scan')" id="opt-scan">
+        <div class="task-icon">🔍</div>
+        <div class="task-info">
+          <h3>Scan</h3>
+          <p>Classify, tag, or extract key fields from each document</p>
+        </div>
+        <div class="task-radio"></div>
+      </div>
+      <div class="task-option" onclick="selectTask('read')" id="opt-read">
+        <div class="task-icon">📖</div>
+        <div class="task-info">
+          <h3>Read</h3>
+          <p>Summarize or answer questions about each document</p>
+        </div>
+        <div class="task-radio"></div>
+      </div>
+      <div class="task-option" onclick="selectTask('synthesize')" id="opt-synthesize">
+        <div class="task-icon">🧠</div>
+        <div class="task-info">
+          <h3>Synthesize</h3>
+          <p>Cross-reference and analyze patterns across all documents</p>
+        </div>
+        <div class="task-radio"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Results -->
+  <div class="results" id="results">
+    <div class="results-label">Estimated Cost</div>
+
+    <div class="cost-display">
+      <div class="cost-range" id="costRange">Typical range for 10 docs</div>
+      <div class="cost-main" id="costMain">$0.04</div>
+      <div class="cost-sub" id="costSub">using a mid-tier model</div>
+    </div>
+
+    <div class="tier-row">
+      <div class="tier-badge tier-low">
+        Fast
+        <span class="tier-price" id="tierLow">$0.01</span>
+      </div>
+      <div class="tier-badge tier-mid">
+        Balanced
+        <span class="tier-price" id="tierMid">$0.04</span>
+      </div>
+      <div class="tier-badge tier-high">
+        Premium
+        <span class="tier-price" id="tierHigh">$0.20</span>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="breakdown">
+      <div class="breakdown-item">
+        <div class="val" id="totalTokens">25K</div>
+        <div class="lbl">Input Tokens</div>
+      </div>
+      <div class="breakdown-item">
+        <div class="val" id="outputTokens">5K</div>
+        <div class="lbl">Output Tokens</div>
+      </div>
+      <div class="breakdown-item">
+        <div class="val" id="totalPages">50</div>
+        <div class="lbl">Total Pages</div>
+      </div>
+      <div class="breakdown-item">
+        <div class="val" id="apiCalls">10</div>
+        <div class="lbl">API Calls</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    Estimates based on ~500 tokens per page.<br>
+    Actual costs vary by model and provider.<br>
+    <a href="https://docs.anthropic.com/en/docs/about-claude/models" target="_blank">View Claude model pricing →</a>
+  </div>
+</div>
+
+<script>
+  // State
+  let docs = 10;
+  let pages = 5;
+  let task = 'scan';
+
+  // Pricing per million tokens (input / output)
+  const TIERS = {
+    low:  { input: 0.25, output: 1.25, label: 'Fast' },       // Haiku-class
+    mid:  { input: 3.00, output: 15.0, label: 'Balanced' },    // Sonnet-class
+    high: { input: 15.0, output: 75.0, label: 'Premium' },     // Opus-class
+  };
+
+  const TOKENS_PER_PAGE = 500;
+
+  function adjustDocs(delta) {
+    // Adaptive stepping
+    if (docs < 10) {
+      docs = Math.max(1, docs + delta);
+    } else if (docs < 50) {
+      docs = Math.max(1, docs + delta * 5);
+    } else if (docs < 200) {
+      docs = Math.max(1, docs + delta * 25);
+    } else if (docs < 1000) {
+      docs = Math.max(1, docs + delta * 100);
+    } else {
+      docs = Math.max(1, docs + delta * 500);
+    }
+    document.getElementById('docCount').textContent = docs.toLocaleString();
+    recalculate();
+  }
+
+  function updatePages() {
+    const slider = document.getElementById('pageSlider');
+    pages = parseInt(slider.value);
+    document.getElementById('pageDisplay').textContent = pages > 55 ? '50+' : pages;
+
+    // Highlight active label
+    document.getElementById('lbl-short').classList.toggle('active', pages <= 3);
+    document.getElementById('lbl-mid').classList.toggle('active', pages > 3 && pages <= 20);
+    document.getElementById('lbl-long').classList.toggle('active', pages > 20);
+
+    recalculate();
+  }
+
+  function selectTask(t) {
+    task = t;
+    document.querySelectorAll('.task-option').forEach(el => el.classList.remove('selected'));
+    document.getElementById('opt-' + t).classList.add('selected');
+    recalculate();
+  }
+
+  function recalculate() {
+    const totalPages = docs * pages;
+    const baseInputTokens = totalPages * TOKENS_PER_PAGE;
+
+    let inputTokens, outputTokens, calls;
+
+    switch (task) {
+      case 'scan':
+        // Linear: process each doc independently, small output
+        inputTokens = baseInputTokens;
+        outputTokens = docs * 150;  // ~150 tokens per doc (tags, fields)
+        calls = docs;
+        break;
+
+      case 'read':
+        // Linear: full read, moderate summary output
+        inputTokens = baseInputTokens;
+        outputTokens = docs * pages * 80;  // ~80 tokens output per page (summary)
+        calls = docs;
+        break;
+
+      case 'synthesize':
+        // Superlinear: cross-document analysis requires multiple passes
+        // Input grows because docs get fed in together or in overlapping batches
+        const crossRefFactor = 1 + Math.log2(Math.max(2, docs));
+        inputTokens = baseInputTokens * crossRefFactor;
+        // Output grows significantly: synthesis report + per-doc analysis
+        outputTokens = (docs * pages * 100) * (1 + Math.log2(Math.max(2, docs)));
+        // Batched calls: chunking into groups then a merge pass
+        const batchSize = 5;
+        const batches = Math.ceil(docs / batchSize);
+        calls = docs + batches + Math.ceil(Math.log2(Math.max(2, batches)));
+        break;
+    }
+
+    // Calculate costs per tier
+    function costForTier(tier) {
+      const ic = (inputTokens / 1_000_000) * tier.input;
+      const oc = (outputTokens / 1_000_000) * tier.output;
+      return ic + oc;
+    }
+
+    const lowCost  = costForTier(TIERS.low);
+    const midCost  = costForTier(TIERS.mid);
+    const highCost = costForTier(TIERS.high);
+
+    // Format
+    function fmt(n) {
+      if (n < 0.01) return '<$0.01';
+      if (n < 1) return '$' + n.toFixed(2);
+      if (n < 100) return '$' + n.toFixed(2);
+      if (n < 1000) return '$' + Math.round(n).toLocaleString();
+      return '$' + Math.round(n).toLocaleString();
+    }
+
+    function fmtTokens(n) {
+      if (n < 1000) return n.toString();
+      if (n < 1_000_000) return (n / 1000).toFixed(n < 10000 ? 1 : 0) + 'K';
+      return (n / 1_000_000).toFixed(2) + 'M';
+    }
+
+    // Update DOM
+    const taskLabels = { scan: 'scanning', read: 'reading', synthesize: 'synthesizing' };
+    document.getElementById('costRange').textContent =
+      `${taskLabels[task]} ${docs.toLocaleString()} doc${docs !== 1 ? 's' : ''} × ${pages} pg${pages !== 1 ? 's' : ''}`;
+    document.getElementById('costMain').textContent = fmt(midCost);
+    document.getElementById('costSub').textContent = `${fmt(lowCost)} – ${fmt(highCost)} depending on model`;
+
+    document.getElementById('tierLow').textContent = fmt(lowCost);
+    document.getElementById('tierMid').textContent = fmt(midCost);
+    document.getElementById('tierHigh').textContent = fmt(highCost);
+
+    document.getElementById('totalTokens').textContent = fmtTokens(Math.round(inputTokens));
+    document.getElementById('outputTokens').textContent = fmtTokens(Math.round(outputTokens));
+    document.getElementById('totalPages').textContent = totalPages.toLocaleString();
+    document.getElementById('apiCalls').textContent = Math.round(calls).toLocaleString();
+  }
+
+  // Init
+  recalculate();
+  updatePages();
+</script>
+
+</body>
+</html>
